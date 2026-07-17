@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "md2alloy requirements",
+  "type": "object",
+  "required": ["name", "requirements"],
+  "properties": {
+    "name": { "type": "string", "description": "Target system slug" },
+    "sources": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Ingested doc/code paths"
+    },
+    "requirements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "level", "statement", "category", "formalizable"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^REQ-[0-9]{3}$" },
+          "level": {
+            "enum": ["MUST", "MUST NOT", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "MAY"]
+          },
+          "statement": {
+            "type": "string",
+            "description": "Normative RFC 2119 sentence, self-contained"
+          },
+          "source": {
+            "type": "object",
+            "properties": {
+              "file": { "type": "string" },
+              "quote": { "type": "string", "description": "Verbatim supporting text" }
+            }
+          },
+          "category": {
+            "enum": ["invariant", "state", "transition", "access-control", "temporal", "liveness", "accounting", "config"]
+          },
+          "formalizable": {
+            "type": "boolean",
+            "description": "false for requirements outside Alloy's reach (perf, UX, deploy procedure)"
+          },
+          "notes": { "type": "string" }
+        }
+      }
+    }
+  }
+}
