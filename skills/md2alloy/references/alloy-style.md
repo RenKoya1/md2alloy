@@ -100,12 +100,22 @@ mis-attribution of this join error and was removed.)
 - Syntax errors print to stderr with line numbers; type errors mention the
   expression — fix mechanically, no LLM creativity needed.
 - A `check` that FAILs unexpectedly is often a *model* under-specification, not a
-  code finding: read the counterexample before blaming the target. Three seen while
+  code finding: read the counterexample before blaming the target. Four seen while
   dogfooding: a monotone latch missing (a consumed one-shot value got "re-minted"
   → spurious FAIL — add a `var Seen` latch); an under-constrained field a
   `fact` left free (the solver set it adversarially → spurious cross-acceptance —
-  pin every field each shape actually has); and a **relation-clear that was
-  secretly a no-op** (next bullet).
+  pin every field each shape actually has); a **relation-clear that was
+  secretly a no-op** (next bullet); and — the most dangerous — an **omitted
+  synchronization mechanism**. Modeling a "check-then-act" concurrency path
+  *without* the lock/latch/atomic step that actually guards it lets the solver
+  interleave the check and the act arbitrarily → a plausible-looking but
+  **unrealizable** counterexample (a false-positive "race"/"TOCTOU"). If a
+  concurrency FAIL would require two of one worker's *adjacent* operations to be
+  separated by another worker's whole critical section, you probably dropped the
+  lock: model the lock hold (acquire needs it free, release frees it) and whether
+  the guarded write happens at hold-*start* — the check is then only as stale as
+  the code truly allows. Verify a concurrency counterexample against the code's
+  real ordering before reporting it.
 
 ## Clearing / updating a relation — `x -> none` is a NO-OP, not a delete
 
