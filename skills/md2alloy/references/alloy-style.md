@@ -79,6 +79,18 @@ named `sig` (→ `signedWith`), fields named `no`/`in`/`set`/`sum`/`var`/`check`
 When a `Token`/`Node`/etc. needs a "signature"/"set"/"check" attribute, pick a
 non-keyword synonym (`signedWith`, `members`, `guard`).
 
+## Singleton-field effect must JOIN the singleton (a type-error trap)
+
+A field `var f: one Bool` inside `one sig S {}` is the *relation* `S -> Bool`, not the
+value. Writing an effect as `f' = True` compares the whole relation to an atom →
+`Type error … Left = {S->Bool}, Right = {True}` (costs a failed exec round-trip). Join
+first: **`S.f' = True`**. Frame conditions are the exception — `f' = f` (relation =
+relation) is fine and is the idiomatic "unchanged". So: guards and effects use
+`S.f`/`S.f'` (the value); frames use `f' = f` (the relation). (Verified: the chained
+value if-then-else `S.x = True => A else …` does *not* need its condition parenthesized —
+`=>`/`else` parse a `=`-condition fine; the earlier "parenthesize it" note was a
+mis-attribution of this join error and was removed.)
+
 ## Common exec pitfalls
 
 - `exec` runs EVERY `check`/`run` in the file — comment out exploratory runs
