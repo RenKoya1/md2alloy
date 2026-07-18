@@ -1,0 +1,13 @@
+{
+  "name": "md2alloy",
+  "owner": {
+    "name": "Ren Koya"
+  },
+  "plugins": [
+    {
+      "name": "md2alloy",
+      "source": ".",
+      "description": "Markdown docs (+ code) → RFC 2119 spec → machine-checked Alloy 6 model, verified headlessly with counterexample reporting. Driven by Claude Code — no LLM API keys."
+    }
+  ]
+}

@@ -16,14 +16,17 @@ which targets Lean 4 via an API pipeline. md2alloy swaps:
 
 | # | Stage | Actor | Artifact |
 |---|-------|-------|----------|
-| 1 | Ingest | Claude (reads docs, optionally code) | `outputs/<name>/corpus.md` |
+| 1 | Ingest | Claude (reads docs, optionally code) | `<out>/corpus.md` |
 | 2 | Extract requirements | Claude | `requirements.json` (RFC 2119, typed) |
 | 3 | Render spec | Claude | `SPEC.md` |
 | 4 | Model summary | Claude | `model.md` (state / actors / operations) |
 | 5 | Generate Alloy | Claude | `<Name>.als` (sigs, facts, preds, one `assert`+`check` per formalizable requirement) |
-| 6 | Check & repair | `bin/alloy-exec.sh` + Claude | `alloycheck.json` + counterexample files |
+| 6 | Check & repair | `scripts/alloy-exec.sh` + Claude | `alloycheck.json` + counterexample files |
 | 7 | Round-trip review | Claude (fresh subagent, sees only the `.als`) | `review.json` |
 | 8 | Report | Claude | `REPORT.md` |
+
+`<out>` is `./alloy-specs/<name>/` in whatever project you run the skill from.
+A tiny generic model to smoke-test the toolchain lives at `examples/toy.als`.
 
 Result semantics (stage 6):
 
@@ -33,30 +36,49 @@ Result semantics (stage 6):
 Broken or unfaithful assertions are kept with `-- BROKEN:` / `-- MISMATCH:`
 comments, never silently deleted.
 
-## Setup
+## Install (use it on YOUR own repo)
+
+The pipeline is a self-contained Claude Code skill (`skills/md2alloy/`). Two ways
+to make it available in your projects — pick either or both. Both need a JRE
+(Java 17+) and `curl` or `gh`; the Alloy jar is fetched on first run.
+
+**A — Personal skill (available in every project):**
+```bash
+git clone https://github.com/RenKoya1/md2alloy && cd md2alloy
+./install.sh                  # copies skills/md2alloy → ~/.claude/skills + fetches the Alloy jar
+# restart Claude Code
+```
+
+**B — Plugin (official `/plugin` install, share with your team):** this repo is
+also a self-contained Claude Code plugin marketplace (`.claude-plugin/marketplace.json`
++ `plugin.json`). In Claude Code:
+```
+/plugin marketplace add RenKoya1/md2alloy
+/plugin install md2alloy@md2alloy
+```
+(CLI equivalents: `claude plugin marketplace add RenKoya1/md2alloy` then
+`claude plugin install md2alloy@md2alloy`.) The Alloy jar is fetched into the
+plugin dir on first run.
+
+## Run it (from your own project)
+
+- Installed as a **plugin** → invoke `/md2alloy:md2alloy` (plugin skills are
+  namespaced `plugin:skill`).
+- Installed as a **personal skill** (option A) → invoke `/md2alloy`.
+
+```
+/md2alloy:md2alloy <name> <path/to/your/docs...> [path/to/relevant/code...]
+```
+Claude runs stages 1–8 and writes everything to **`./alloy-specs/<name>/`** in
+your project (not into the skill). Re-runs update in place unless you ask for a
+fresh pass.
+
+## Manual check of any model
 
 ```bash
-./bin/fetch-alloy.sh          # downloads org.alloytools.alloy.dist.jar (v6.2.0) into .alloy/
-java -version                 # any modern JRE (tested: OpenJDK 23)
-```
-
-## Usage (inside Claude Code)
-
-Open this repo (or a repo with this skill installed) in Claude Code:
-
-```
-/md2alloy <name> <doc paths or globs...>
-```
-
-Claude runs stages 1–8, writing everything under `outputs/<name>/`.
-Re-runs are incremental: existing artifacts are updated, not regenerated from
-scratch, unless you ask.
-
-Manual check of any model:
-
-```bash
-./bin/alloy-exec.sh outputs/<name>/<Name>.als
-node bin/summarize-receipt.mjs outputs/<name>/<Name>/receipt.json
+skills/md2alloy/scripts/fetch-alloy.sh                      # once
+skills/md2alloy/scripts/alloy-exec.sh path/to/Model.als     # runs every check/run
+node skills/md2alloy/scripts/summarize-receipt.mjs path/to/Model/receipt.json
 ```
 
 ## What this is (and isn't)

@@ -12,4 +12,8 @@ JAR="${MD2ALLOY_JAR:-$(cd "$(dirname "$0")/.." && pwd)/.alloy/alloy.jar}"
 [ -f "$FILE" ] || { echo "no such file: $FILE" >&2; exit 1; }
 
 cd "$(dirname "$FILE")"
+# `exec` refuses to write into a non-empty output dir; clear the prior run so
+# re-invocation is idempotent (the dir is <basename-without-.als>/).
+OUTDIR="$(basename "${FILE%.als}")"
+[ -d "$OUTDIR" ] && rm -rf "$OUTDIR"
 exec java -jar "$JAR" exec "$(basename "$FILE")"

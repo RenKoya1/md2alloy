@@ -1,0 +1,11 @@
+{
+  "name": "md2alloy",
+  "version": "0.1.0",
+  "description": "Turn markdown docs (+ code) into an RFC 2119 spec and a machine-checked Alloy 6 model, then verify it headlessly and report counterexamples. Driven by Claude Code — no LLM API keys.",
+  "author": {
+    "name": "Ren Koya"
+  },
+  "homepage": "https://github.com/RenKoya1/md2alloy",
+  "repository": "https://github.com/RenKoya1/md2alloy",
+  "keywords": ["alloy", "formal-methods", "verification", "spec", "rfc2119", "model-checking"]
+}

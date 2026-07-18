@@ -2,3 +2,8 @@
 node_modules/
 .DS_Store
 examples/toy/
+# Never commit pipeline outputs into the tool repo — they contain analysis of
+# the target project's own code. Runs write to ./alloy-specs/ in the user's
+# project; keep both patterns out of this repo.
+outputs/
+alloy-specs/
