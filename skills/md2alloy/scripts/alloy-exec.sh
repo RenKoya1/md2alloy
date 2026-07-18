@@ -11,6 +11,13 @@ JAR="${MD2ALLOY_JAR:-$(cd "$(dirname "$0")/.." && pwd)/.alloy/alloy.jar}"
 [ -f "$JAR" ] || { echo "missing $JAR — run bin/fetch-alloy.sh" >&2; exit 1; }
 [ -f "$FILE" ] || { echo "no such file: $FILE" >&2; exit 1; }
 
+# Lint: a sig/pred/fun/fact named after an Alloy reserved word parse-errors with a
+# terse "Syntax error at line L", costing a failed exec round-trip. Flag it up front.
+# (Non-fatal — some are legitimate elsewhere; this only checks the declared NAME.)
+RW='abstract|all|and|as|assert|but|check|disj|else|exactly|extends|fact|for|fun|iden|iff|implies|in|Int|let|lone|module|no|none|not|one|open|or|pred|run|seq|set|sig|some|sum|this|univ|var|always|eventually|after|before|until|releases|since|once|historically|steps'
+RW_HITS="$(grep -nE "^[[:space:]]*(one[[:space:]]+|abstract[[:space:]]+|var[[:space:]]+)*(sig|pred|fun|fact)[[:space:]]+(${RW})([[:space:]]|\[|\{|\(|\$)" "$FILE" 2>/dev/null || true)"
+[ -n "$RW_HITS" ] && { echo "⚠ md2alloy lint — a declaration is named after an Alloy reserved word (will parse-error — rename it):" >&2; printf '%s\n' "$RW_HITS" | sed 's/^/    /' >&2; }
+
 cd "$(dirname "$FILE")"
 # Alloy refuses to write into a non-empty output dir; clear the prior run so
 # re-invocation is idempotent (the dir is <basename-without-.als>/).
