@@ -76,9 +76,15 @@ Follow `$SKILL_DIR/references/alloy-style.md`. Mapping:
 node "$SKILL_DIR/scripts/summarize-receipt.mjs" "$OUT/<Name>/receipt.json" "$OUT/alloycheck.json"
 ```
 
-Semantics: `check` UNSAT = PASS (holds in scope); `check` SAT = FAIL
-(counterexample in `$OUT/<Name>/<assert>-solution-0.md`); `run` SAT = model
-consistent. Repair:
+Per-command result (in `alloycheck.json`): `check` UNSAT = **PASS** (holds in
+scope); `check` SAT = **FAIL** (counterexample in
+`$OUT/<Name>/<assert>-solution-0.md`); `run` SAT = **PASS** (non-vacuous); `run`
+UNSAT = **VACUOUS** (NOT a counterexample — the model is over-constrained, so
+your PASSes may be vacuous). The summary keeps `checks{passed,failed}` and
+`runs{ok,vacuous}` separate and sets `ok`; the script exits **2** on any check
+FAIL, **3** when checks all pass but a run is VACUOUS, **0** when clean. Treat a
+VACUOUS run as a model-health bug to fix before trusting any PASS — a different
+response than a check FAIL. Repair:
 
 - Syntax/type error → fix and rerun (mechanical, no retry limit). `open` is a
   reserved word — name predicates `openX`.
