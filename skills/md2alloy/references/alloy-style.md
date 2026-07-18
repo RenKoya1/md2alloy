@@ -12,7 +12,7 @@ Generic illustration (a bank-account model — your domain's sigs go here):
 // REQ map:
 //   REQ-001 -> req_001_no_overdraft
 //   REQ-002 -> NOT FORMALIZED: deployment procedure
-module <name>
+// (no `module` line — see Rules; a hyphenated <name> would parse-error.)
 
 // ---------- static + mutable domain ----------
 sig Bank {}
@@ -59,6 +59,9 @@ run sane { eventually some a: Account | op_withdraw[a] } for 4 but 5 Int, 10 ste
 - **No higher-order quantification** (Alloy can't skolemize `all f: A -> B`).
 - **Names**: asserts `req_NNN_<slug>` — the round-trip reviewer and the
   receipt summarizer key on this.
+- **No `module` line** (omit it — the analyzer doesn't need one). If you do add
+  `module X`, `X` must be a valid identifier: a hyphenated `<name>` like
+  `trend-dispatch` **parse-errors**, so underscore it (`trend_dispatch`).
 - **Access-control models**: represent the *query* as a relation join and the
   *guard* as a predicate; the assert is unreachability, e.g.
   `assert no_cross_tenant { all q: Query | guarded[q] implies q.result.tenant = q.caller.tenant }`.

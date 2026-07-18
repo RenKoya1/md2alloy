@@ -1,6 +1,7 @@
 ---
 name: md2alloy
-description: Turn a project's markdown docs (+ optionally its code) into an RFC 2119 spec and a machine-checked Alloy 6 model, then verify it headlessly and report counterexamples. Runs against ANY project — outputs land in the user's current working directory, not this skill. Use when the user says /md2alloy, "formalize X in Alloy", "verify spec of X", "形式検証", "仕様をAlloyで".
+version: 0.1.0
+description: Markdown docs (+ optional code) → RFC 2119 spec → machine-checked Alloy 6 model, verified headlessly with counterexamples. Any repo; outputs to ./alloy-specs/. Use for /md2alloy, "formalize X in Alloy", "verify the spec of X".
 ---
 
 # md2alloy pipeline (portable)
@@ -109,3 +110,28 @@ a one-line rationale. Regenerate mismatched asserts once; rerun stage 6 if chang
 Lead with findings. Sections: coverage table (REQs / formalized / PASS / FAIL /
 BROKEN), each FAIL's counterexample in plain language, faithfulness summary,
 scope caveats.
+
+A full worked end-to-end (a tiny doc → requirements → `.als` → result) lives in
+`$SKILL_DIR/references/worked-example.md` — read it once if the target shape of
+any stage is unclear.
+
+## Troubleshooting
+
+- **`java: command not found` / jar won't run** — the Alloy analyzer is a Java app;
+  install a JRE 17+ (`brew install openjdk@17`, `apt install default-jre`). The jar
+  auto-fetches; the JVM does not.
+- **`fetch-alloy.sh` fails** — it tries `curl` then `gh`; ensure one is online/authed.
+  The jar lands in `$SKILL_DIR/.alloy/alloy.jar` (delete it to force a re-fetch).
+- **"Alloy refuses to write into a non-empty output dir"** — `alloy-exec.sh` clears
+  `<Model>/` before each run; if a stale dir survives, `rm -rf <Model>/` and rerun.
+- **A `check` FAILs unexpectedly** — usually a *model* under-specification, not a
+  target bug. Read the counterexample, then `references/alloy-style.md` (reserved
+  words, `x -> none` no-op clear, singleton-field join, omitted-synchronization
+  false positive). Verify a concurrency counterexample against the code's real
+  ordering before reporting it.
+- **`summarize-receipt.mjs` exit codes** — `2` = a check FAILed (a real counterexample
+  to act on), `3` = all checks pass but a `run` is VACUOUS (model over-constrained —
+  fix before trusting PASSes), `0` = clean. A `warnings` field / stderr hint flags
+  Alloy's own warnings (an "irrelevant/redundant" one usually = the `x -> none` bug).
+- **Reserved-word lint warning** — `alloy-exec.sh` flags a `sig`/`pred`/`fun`/`fact`
+  named after an Alloy keyword (parse-errors); rename it (`check` → `checkClaim`, …).
