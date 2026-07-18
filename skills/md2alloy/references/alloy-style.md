@@ -88,8 +88,29 @@ non-keyword synonym (`signedWith`, `members`, `guard`).
 - Syntax errors print to stderr with line numbers; type errors mention the
   expression — fix mechanically, no LLM creativity needed.
 - A `check` that FAILs unexpectedly is often a *model* under-specification, not a
-  code finding: read the counterexample before blaming the target. Two seen while
+  code finding: read the counterexample before blaming the target. Three seen while
   dogfooding: a monotone latch missing (a consumed one-shot value got "re-minted"
-  → spurious FAIL — add a `var Seen` latch), and an under-constrained field a
+  → spurious FAIL — add a `var Seen` latch); an under-constrained field a
   `fact` left free (the solver set it adversarially → spurious cross-acceptance —
-  pin every field each shape actually has).
+  pin every field each shape actually has); and a **relation-clear that was
+  secretly a no-op** (next bullet).
+
+## Clearing / updating a relation — `x -> none` is a NO-OP, not a delete
+
+To empty an atom `x`'s mappings in a `var` field `r`, `r' = r ++ (x -> none)` does
+**nothing**: `x -> none` is the empty relation (right side `none` is empty), so the
+override `++` has nothing to add and nothing to override — `r'` stays `= r`. A
+teardown/reset op written this way silently leaves the state populated, and any
+"after reset, `r` is empty" assert then FAILs spuriously (looks like a real
+counterexample; isn't). Correct forms:
+
+- single atom (or `one sig`): `no r'` — empties the whole field next state.
+- one atom among many: `r' = r - (x -> univ)` — drop exactly `x`'s tuples.
+- set one atom's value: `r' = r ++ (x -> V)` where `V` is **non-empty**.
+
+Alloy *tells you*: it emits `The left expression of -> is irrelevant because the
+right expression is always empty` / `... is redundant since the right subexpression
+is redundant`. **Read the `Warnings` block** the exec prints (and the `warnings`
+field the receipt summarizer now surfaces) — an "irrelevant/redundant" warning on a
+frame/override line is almost always this bug. Warnings are not failures, but this
+class produces fake FAILs, so clear them before trusting any counterexample.

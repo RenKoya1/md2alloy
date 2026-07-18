@@ -42,6 +42,26 @@ const runs = commands.filter((c) => c.type === "run");
 const checksFailed = checks.filter((c) => c.result === "FAIL");
 const runsVacuous = runs.filter((c) => c.result === "VACUOUS");
 
+// Alloy prints a `Warnings` block to stdout but omits it from receipt.json.
+// alloy-exec.sh tees the run to `<outdir>.log`; parse it so model-health
+// warnings aren't lost. An "irrelevant/redundant" warning on a frame/override
+// line usually means a no-op update (e.g. `r ++ (x->none)` clears nothing) that
+// can yield a SPURIOUS check FAIL — surface it, but don't treat it as a failure.
+const warnings = { count: 0, items: [] };
+try {
+  const lines = readFileSync(`${dir}.log`, "utf8").split(/\r?\n/);
+  const start = lines.findIndex((l) => l.trim() === "Warnings");
+  if (start >= 0) {
+    for (const l of lines.slice(start + 1)) {
+      const m = l.match(/^\s*\d+\.\s+(.*\S)\s*$/);
+      if (m) warnings.items.push(m[1].replace(/filename=\S+\s*/, ""));
+    }
+    warnings.count = warnings.items.length;
+  }
+} catch {
+  /* no log (older run / different runner) — warnings stay empty */
+}
+
 const summary = {
   file: receiptPath,
   solver: receipt.solver,
@@ -61,6 +81,7 @@ const summary = {
     vacuous: runsVacuous.length,
   },
   ok: checksFailed.length === 0 && runsVacuous.length === 0,
+  warnings,
   commands,
 };
 
@@ -68,4 +89,11 @@ const out = process.argv[3];
 const json = JSON.stringify(summary, null, 2);
 if (out) writeFileSync(out, json + "\n");
 console.log(json);
+if (warnings.count > 0) {
+  console.error(
+    `\n⚠ ${warnings.count} Alloy warning(s). "irrelevant/redundant" on a frame/override ` +
+      "line usually means a no-op update (e.g. `r ++ (x->none)` clears nothing) → a SPURIOUS " +
+      "check FAIL. Inspect before trusting counterexamples (see references/alloy-style.md).",
+  );
+}
 process.exit(checksFailed.length > 0 ? 2 : runsVacuous.length > 0 ? 3 : 0);
