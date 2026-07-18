@@ -63,6 +63,22 @@ run sane { eventually some s: Session | op_settle[s] } for 4 but 5 Int, 10 steps
 - **Keep models ≤ ~200 lines.** If bigger, the model summary (stage 4) chose
   the wrong abstraction level — abstract more.
 
+## Reserved words — never use as a sig / field / pred / fun name
+
+Alloy keywords parse-error with a terse `Syntax error ... at line L` if reused as
+an identifier (costs a failed exec round-trip). The traps that bite most (a field
+named one of these, or a pred/sig named after a keyword):
+
+`abstract all and as assert but check disj else exactly extends fact for fun
+iden iff implies in Int let lone module no none not one open or pred run seq set
+sig some sum this univ var` — plus the temporal ops `always eventually after
+before until releases since once historically steps`.
+
+Seen in practice: a predicate named `open` (→ rename `openSession`), a field
+named `sig` (→ `signedWith`), fields named `no`/`in`/`set`/`sum`/`var`/`check`.
+When a `Token`/`Node`/etc. needs a "signature"/"set"/"check" attribute, pick a
+non-keyword synonym (`signedWith`, `members`, `guard`).
+
 ## Common exec pitfalls
 
 - `exec` runs EVERY `check`/`run` in the file — comment out exploratory runs
@@ -71,3 +87,9 @@ run sane { eventually some s: Session | op_settle[s] } for 4 but 5 Int, 10 steps
   PASS. The anti-vacuity `run`s exist to catch exactly this.
 - Syntax errors print to stderr with line numbers; type errors mention the
   expression — fix mechanically, no LLM creativity needed.
+- A `check` that FAILs unexpectedly is often a *model* under-specification, not a
+  code finding: read the counterexample before blaming the target. Two seen while
+  dogfooding: a monotone latch missing (a consumed one-shot value got "re-minted"
+  → spurious FAIL — add a `var Seen` latch), and an under-constrained field a
+  `fact` left free (the solver set it adversarially → spurious cross-acceptance —
+  pin every field each shape actually has).
